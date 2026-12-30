@@ -1,16 +1,27 @@
-# BLAKE3 on the GPU: 7x faster by running fewer threads
+# BLAKE3 on the GPU: 7x faster by fixing how it reads memory
 
 A BLAKE3 hasher that runs in Vulkan compute shaders on AMD and NVIDIA GPUs. It gives the same hashes as the official `b3sum`.
 
-Our first version was slow: an integrated Radeon 780M reached 7.9 GB/s, while the CPU beside it did 42. The maths was never the problem. **The GPU was running so many threads that it could not read memory efficiently.** Two settings and a longer read fixed that.
+Our first version was slow: an integrated Radeon 780M reached 7.9 GB/s, while the CPU beside it did 42. The maths was never the problem. **The GPU was reading memory in a way its cache could not keep up with.** Three changes to how it reads fixed that.
 
-| 1 GiB already in RAM, whole hash | GB/s |
-|---|---|
-| Radeon 780M, first version | 7.9 |
-| Radeon 780M, 32 threads in lockstep instead of 64 | 17.2 |
-| **Radeon 780M, plus a thread cap and 128-byte reads** | **56.0** |
-| CPU, official BLAKE3, 16 threads | 41.2 |
-| RTX 4050 Mobile, including the PCIe copy | 12.3 |
+**The 7x is against our own first version. Against a 16-thread CPU running the official code, the final version is 1.36x faster, and only when the data is already in RAM.**
+
+| Whole hash, 1 GiB already in RAM | GB/s | Against the CPU, 16 threads |
+|---|---|---|
+| Radeon 780M, first version | 7.9 | 0.19x |
+| Radeon 780M, 32 threads in lockstep instead of 64 | 17.2 | 0.42x |
+| **Radeon 780M, plus a thread cap and 128-byte reads** | **56.0** | **1.36x** |
+| CPU, official BLAKE3, 16 threads | 41.2 | 1.00x |
+| CPU, official BLAKE3, 1 thread | 6.1 | 0.15x |
+| RTX 4050 Mobile, including the PCIe copy | 12.3 | 0.30x |
+
+The hashing step alone, without copying or the final merging:
+
+| Hashing step, 1 GiB | GB/s | Against the CPU, 16 threads |
+|---|---|---|
+| RTX 4050 Mobile, data already in its own memory | 158 | 3.7x |
+| Radeon 780M, data in RAM | 63 | 1.5x |
+| CPU, official BLAKE3, 16 threads (whole hash) | 43 | 1.0x |
 
 > **Unofficial and experimental.** This is not from the BLAKE3 team and has had no security review. For files on a normal SSD it is **not** faster than `b3sum`. See [Where it helps](#where-it-helps-and-where-it-does-not).
 
@@ -52,6 +63,8 @@ void main() {
 ```
 
 **3. Read 128 bytes of a chunk at a time** instead of 64.
+
+How much each one gave on the Radeon: step 1 made the whole hash 2.2x faster. Steps 2 and 3 together made it another 3.3x faster. The thread cap did most of that: on its own it took the hashing step from 19 to 60 GB/s, and the longer reads added about 5% on top.
 
 **4. Do not copy.** An integrated GPU shares RAM with the CPU, so the shader reads the file buffer in place (`VK_EXT_external_memory_host`).
 
