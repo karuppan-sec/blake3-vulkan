@@ -1,4 +1,4 @@
-# BLAKE3 on the GPU: 7x faster by fixing how it reads memory
+# BLAKE3 hashing in Vulkan compute shaders: 7x faster than our first version, 1.36x faster than a 16-thread CPU, for data in RAM
 
 A BLAKE3 hasher that runs in Vulkan compute shaders on AMD and NVIDIA GPUs. It gives the same hashes as the official `b3sum`.
 
