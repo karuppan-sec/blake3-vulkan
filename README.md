@@ -2,7 +2,7 @@
 
 A BLAKE3 hasher that runs in Vulkan compute shaders on AMD and NVIDIA GPUs. It gives the same hashes as the official `b3sum`.
 
-Our first version was slow: an integrated Radeon 780M reached 7.9 GB/s, while the CPU beside it did 42. The maths was never the problem. **The GPU was reading memory in a way its cache could not keep up with.** Three changes to how it reads fixed that.
+Our first version was slow: an integrated Radeon 780M reached 7.9 GB/s, while the CPU beside it did 42. The maths was never the problem. **The slow part was how the GPU read memory.** Three changes fixed that.
 
 **The 7x is against our own first version. Against a 16-thread CPU running the official code, the final version is 1.36x faster, and only when the data is already in RAM.**
 
