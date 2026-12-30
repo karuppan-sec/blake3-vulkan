@@ -1,0 +1,17 @@
+[package]
+name = "b3vulkan"
+version = "0.1.0"
+edition = "2024"
+license = "CC0-1.0 OR Apache-2.0"
+description = "BLAKE3 in Vulkan compute shaders, benchmarked against the official Rust implementation"
+
+[dependencies]
+# Unmodified official implementation, pinned to one commit.
+blake3 = { git = "https://github.com/BLAKE3-team/BLAKE3", rev = "5598db50296ffeb363f7fe37e81c99fa5eb35121", features = ["rayon", "mmap"] }
+ash = { version = "0.38", default-features = false, features = ["loaded", "std", "debug"] }
+
+[profile.release]
+opt-level = 3
+lto = true
+
+[workspace]

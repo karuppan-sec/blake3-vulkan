@@ -1,0 +1,13 @@
+#version 450
+#extension GL_GOOGLE_include_directive : require
+#include "blake3.glsl"
+// One shader invocation merges children 2i and 2i+1. Never the root.
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= n) return;
+    uint cv[8] = IV;
+    uint m[16];
+    for (uint w = 0u; w < 16u; w++) m[w] = cvs[src + i * 16u + w];
+    compress(cv, m, 0u, 0u, PARENT);
+    for (uint w = 0u; w < 8u; w++) cvs[dst + i * 8u + w] = cv[w];
+}

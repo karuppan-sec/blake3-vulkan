@@ -1,0 +1,35 @@
+Looking for GPUs...
+  AMD Radeon(TM) Graphics (built into the CPU, shares RAM): self-test...
+  NVIDIA GeForce RTX 4050 Mobile (separate card): self-test...
+
+MEMORY TEST: 1024 MiB already in RAM, no SSD involved
+  Speed                                                   GB/s  Relative         ms
+  ---------------------------------------------------------------------------------
+  CPU, official BLAKE3, 16 threads                       41.21     1.00x       26.1
+  Radeon, reads RAM directly                             55.98     1.36x       19.2
+  Radeon, copy first                                     19.16     0.46x       56.0
+  RTX 4050, reads RAM directly                           13.25     0.32x       81.0
+  RTX 4050, copy first                                   12.33     0.30x       87.1
+
+  Stages in ms, one batch at a time        Wait SSD     Copy     Hash    Merge    Other    TOTAL
+  ----------------------------------------------------------------------------------------------
+  Radeon, reads RAM directly                    0.0     none     17.9      1.0      3.1     22.0
+  Radeon, copy first                            0.0     36.4     17.3      1.2      3.6     58.7
+  RTX 4050, reads RAM directly                  0.0     none     80.5      1.1      3.0     84.7
+  RTX 4050, copy first                          0.0     79.9      6.6      1.1      3.2     90.8
+
+FILE TEST: Win10_22H2_EnglishInternational_x64v1.iso (6.14 GB)
+  Speed                                                   GB/s  Relative         ms
+  ---------------------------------------------------------------------------------
+  CPU, official BLAKE3, 16 threads                        1.39     1.00x     4407.0
+  Radeon, reads RAM directly                              1.40     1.00x     4391.4
+  RTX 4050, copy first                                    1.39     1.00x     4403.1
+
+  Stages in ms, one batch at a time        Wait SSD     Copy     Hash    Merge    Other    TOTAL
+  ----------------------------------------------------------------------------------------------
+  CPU, official BLAKE3, 16 threads           4157.6     none    233.0      0.0      0.6   4391.2
+  Radeon, reads RAM directly                 4082.0     none    200.6      8.1    101.9   4392.6
+  RTX 4050, copy first                       3418.0    787.7    132.7      8.0     48.6   4395.0
+
+  All methods agree. BLAKE3:
+  fcab602b100081cd46b971086e8ef0f5b2416d1a650cd1b01daff799277f9c37

@@ -1,0 +1,8 @@
+MEMORY TEST: 1024 MiB already in RAM, no SSD involved
+  Speed                                                   GB/s  Relative         ms
+  ---------------------------------------------------------------------------------
+  CPU, official BLAKE3, 16 threads                       42.15     1.00x       25.5
+  Radeon, reads RAM directly                              7.87     0.19x      136.4
+  Radeon, copy first                                      5.12     0.12x      209.9
+  RTX 4050, reads RAM directly                            1.26     0.03x      848.9
+  RTX 4050, copy first                                   11.45     0.27x       93.8

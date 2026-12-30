@@ -1,0 +1,79 @@
+#version 450
+// Measures plain integer speed. 256 * 64 * 3 operations per invocation; each
+// step needs the previous one, so the compiler cannot skip or merge them.
+layout(local_size_x = 64) in;
+layout(std430, binding = 0) readonly buffer Data { uint data[]; };
+layout(std430, binding = 1) buffer Cvs { uint cvs[]; };
+layout(push_constant) uniform Push { uint first_lo; uint first_hi; uint n; uint src; uint dst; };
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= n) return;
+    uint a = i + first_lo, b = i * 0x9E3779B9u + 1u;
+    for (uint k = 0u; k < 256u; k++) {
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+        a += b; b ^= a; b = (b >> 7) | (b << 25);
+    }
+    cvs[dst + i * 8u] = a ^ b;
+}

@@ -1,0 +1,108 @@
+#version 450
+// BLAKE3 chunk hashing without arrays, so that every value can stay in a
+// register. The rounds follow the official message schedule.
+// Options: -DVEC4 loads four words at once. -DNO_READ and -DREAD_ONLY are
+// measuring tools: they split the time into calculation and memory reads.
+layout(local_size_x = 64) in;
+#ifdef VEC4
+layout(std430, binding = 0) readonly buffer Data { uvec4 data[]; };
+#else
+layout(std430, binding = 0) readonly buffer Data { uint data[]; };
+#endif
+layout(std430, binding = 1) buffer Cvs { uint cvs[]; };
+layout(push_constant) uniform Push { uint first_lo; uint first_hi; uint n; uint src; uint dst; };
+#define ROTR(x, k) (((x) >> (k)) | ((x) << (32 - (k))))
+#define G(a, b, c, d, x, y) \
+    a = a + b + x; d = ROTR(d ^ a, 16); c = c + d; b = ROTR(b ^ c, 12); \
+    a = a + b + y; d = ROTR(d ^ a, 8);  c = c + d; b = ROTR(b ^ c, 7);
+
+void main() {
+    uint i = gl_GlobalInvocationID.x;
+    if (i >= n) return;
+    uint c0 = 0x6A09E667u, c1 = 0xBB67AE85u, c2 = 0x3C6EF372u, c3 = 0xA54FF53Au;
+    uint c4 = 0x510E527Fu, c5 = 0x9B05688Cu, c6 = 0x1F83D9ABu, c7 = 0x5BE0CD19u;
+    for (uint b = 0u; b < 16u; b++) {
+#ifdef NO_READ
+        uint x = i * 256u + b;
+        uint m0 = x + 0u, m1 = x + 1u, m2 = x + 2u, m3 = x + 3u, m4 = x + 4u, m5 = x + 5u, m6 = x + 6u, m7 = x + 7u, m8 = x + 8u, m9 = x + 9u, m10 = x + 10u, m11 = x + 11u, m12 = x + 12u, m13 = x + 13u, m14 = x + 14u, m15 = x + 15u;
+#elif defined(VEC4)
+        uint p = i * 64u + b * 4u;
+        uvec4 v0 = data[p], v1 = data[p + 1u], v2 = data[p + 2u], v3 = data[p + 3u];
+        uint m0 = v0.x, m1 = v0.y, m2 = v0.z, m3 = v0.w, m4 = v1.x, m5 = v1.y, m6 = v1.z, m7 = v1.w, m8 = v2.x, m9 = v2.y, m10 = v2.z, m11 = v2.w, m12 = v3.x, m13 = v3.y, m14 = v3.z, m15 = v3.w;
+#else
+        uint p = i * 256u + b * 16u;
+        uint m0 = data[p + 0u], m1 = data[p + 1u], m2 = data[p + 2u], m3 = data[p + 3u], m4 = data[p + 4u], m5 = data[p + 5u], m6 = data[p + 6u], m7 = data[p + 7u], m8 = data[p + 8u], m9 = data[p + 9u], m10 = data[p + 10u], m11 = data[p + 11u], m12 = data[p + 12u], m13 = data[p + 13u], m14 = data[p + 14u], m15 = data[p + 15u];
+#endif
+#ifdef READ_ONLY
+        c0 ^= m0 ^ m8; c1 ^= m1 ^ m9; c2 ^= m2 ^ m10; c3 ^= m3 ^ m11;
+        c4 ^= m4 ^ m12; c5 ^= m5 ^ m13; c6 ^= m6 ^ m14; c7 ^= m7 ^ m15;
+#else
+        uint s0 = c0, s1 = c1, s2 = c2, s3 = c3, s4 = c4, s5 = c5, s6 = c6, s7 = c7;
+        uint s8 = 0x6A09E667u, s9 = 0xBB67AE85u, s10 = 0x3C6EF372u, s11 = 0xA54FF53Au;
+        // first_lo is a multiple of the batch's chunk count, so this never carries.
+        uint s12 = first_lo + i, s13 = first_hi, s14 = 64u;
+        uint s15 = (b == 0u ? 1u : 0u) | (b == 15u ? 2u : 0u); // CHUNK_START, CHUNK_END
+    G(s0, s4, s8, s12, m0, m1)
+    G(s1, s5, s9, s13, m2, m3)
+    G(s2, s6, s10, s14, m4, m5)
+    G(s3, s7, s11, s15, m6, m7)
+    G(s0, s5, s10, s15, m8, m9)
+    G(s1, s6, s11, s12, m10, m11)
+    G(s2, s7, s8, s13, m12, m13)
+    G(s3, s4, s9, s14, m14, m15)
+    G(s0, s4, s8, s12, m2, m6)
+    G(s1, s5, s9, s13, m3, m10)
+    G(s2, s6, s10, s14, m7, m0)
+    G(s3, s7, s11, s15, m4, m13)
+    G(s0, s5, s10, s15, m1, m11)
+    G(s1, s6, s11, s12, m12, m5)
+    G(s2, s7, s8, s13, m9, m14)
+    G(s3, s4, s9, s14, m15, m8)
+    G(s0, s4, s8, s12, m3, m4)
+    G(s1, s5, s9, s13, m10, m12)
+    G(s2, s6, s10, s14, m13, m2)
+    G(s3, s7, s11, s15, m7, m14)
+    G(s0, s5, s10, s15, m6, m5)
+    G(s1, s6, s11, s12, m9, m0)
+    G(s2, s7, s8, s13, m11, m15)
+    G(s3, s4, s9, s14, m8, m1)
+    G(s0, s4, s8, s12, m10, m7)
+    G(s1, s5, s9, s13, m12, m9)
+    G(s2, s6, s10, s14, m14, m3)
+    G(s3, s7, s11, s15, m13, m15)
+    G(s0, s5, s10, s15, m4, m0)
+    G(s1, s6, s11, s12, m11, m2)
+    G(s2, s7, s8, s13, m5, m8)
+    G(s3, s4, s9, s14, m1, m6)
+    G(s0, s4, s8, s12, m12, m13)
+    G(s1, s5, s9, s13, m9, m11)
+    G(s2, s6, s10, s14, m15, m10)
+    G(s3, s7, s11, s15, m14, m8)
+    G(s0, s5, s10, s15, m7, m2)
+    G(s1, s6, s11, s12, m5, m3)
+    G(s2, s7, s8, s13, m0, m1)
+    G(s3, s4, s9, s14, m6, m4)
+    G(s0, s4, s8, s12, m9, m14)
+    G(s1, s5, s9, s13, m11, m5)
+    G(s2, s6, s10, s14, m8, m12)
+    G(s3, s7, s11, s15, m15, m1)
+    G(s0, s5, s10, s15, m13, m3)
+    G(s1, s6, s11, s12, m0, m10)
+    G(s2, s7, s8, s13, m2, m6)
+    G(s3, s4, s9, s14, m4, m7)
+    G(s0, s4, s8, s12, m11, m15)
+    G(s1, s5, s9, s13, m5, m0)
+    G(s2, s6, s10, s14, m1, m9)
+    G(s3, s7, s11, s15, m8, m6)
+    G(s0, s5, s10, s15, m14, m10)
+    G(s1, s6, s11, s12, m2, m12)
+    G(s2, s7, s8, s13, m3, m4)
+    G(s3, s4, s9, s14, m7, m13)
+        c0 = s0 ^ s8;  c1 = s1 ^ s9;  c2 = s2 ^ s10; c3 = s3 ^ s11;
+        c4 = s4 ^ s12; c5 = s5 ^ s13; c6 = s6 ^ s14; c7 = s7 ^ s15;
+#endif
+    }
+    uint o = dst + i * 8u;
+    cvs[o] = c0; cvs[o + 1u] = c1; cvs[o + 2u] = c2; cvs[o + 3u] = c3;
+    cvs[o + 4u] = c4; cvs[o + 5u] = c5; cvs[o + 6u] = c6; cvs[o + 7u] = c7;
+}
